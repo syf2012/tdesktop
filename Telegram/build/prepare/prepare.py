@@ -530,12 +530,12 @@ if customRunCommand:
     finish(0)
 
 stage('patches', """
-    git clone https://ghfast.top/https://github.com/desktop-app/patches.git
+    git clone https://github.com/desktop-app/patches.git
     cd patches
     git checkout e47f8669a2c144e13a2bc828b09abe6bfe89336e
 mac:
     sed -i '' "s/10.13/$MACOSX_DEPLOYMENT_TARGET/g" macos_meson_*.txt
-    git clone https://ghfast.top/https://github.com/desktop-app/qt6_highsierra_patches.git qt6_highsierra
+    git clone https://github.com/desktop-app/qt6_highsierra_patches.git qt6_highsierra
     cd qt6_highsierra
     git checkout 7387476bb3b7200d3b044015696cb3c28f78593c
 """)
@@ -546,7 +546,7 @@ win:
     SET CHERE_INVOKING=enabled_from_arguments
     SET MSYS2_PATH_TYPE=inherit
 
-    powershell -Command "iwr -OutFile ./msys64.exe https://ghfast.top/https://github.com/msys2/msys2-installer/releases/download/2026-09-27/msys2-base-x86_64-20260927.sfx.exe"
+    powershell -Command "iwr -OutFile ./msys64.exe https://github.com/msys2/msys2-installer/releases/download/2026-09-27/msys2-base-x86_64-20260927.sfx.exe"
     msys64.exe
     del msys64.exe
 
@@ -585,7 +585,7 @@ win:
 if not mac or 'build-stackwalk' in options:
     stage('gyp', """
 win:
-    git clone https://ghfast.top/https://github.com/desktop-app/gyp.git
+    git clone https://github.com/desktop-app/gyp.git
     cd gyp
     git checkout 5e2425c47b
 mac:
@@ -618,7 +618,7 @@ mac:
 
 stage('lzma', """
 win:
-    git clone https://ghfast.top/https://github.com/desktop-app/lzma.git
+    git clone https://github.com/desktop-app/lzma.git
     cd lzma\\C\\Util\\LzmaLib
     SET "ToolsetProp="
 winarm:
@@ -631,7 +631,7 @@ release:
 
 stage('xz', """
 !win:
-    git clone -b v5.4 https://ghfast.top/https://github.com/tukaani-project/xz.git
+    git clone -b v5.4 https://github.com/tukaani-project/xz.git
     cd xz
     git checkout 05af863c3166cddeb4ab935829b14e995c8346b4
     sed -i '' '\\@check_symbol_exists(futimens "sys/types.h;sys/stat.h" HAVE_FUTIMENS)@d' CMakeLists.txt
@@ -643,7 +643,7 @@ stage('xz', """
 """)
 
 stage('zlib', """
-    git clone https://ghfast.top/https://github.com/madler/zlib.git
+    git clone https://github.com/madler/zlib.git
     cd zlib
     git checkout e3dc0a85b7032e98380dec011bc8f2c2ee0d8fca
 win:
@@ -681,7 +681,7 @@ mac:
 """)
 
 stage('mozjpeg', """
-    git clone -b v4.1.5 https://ghfast.top/https://github.com/mozilla/mozjpeg.git
+    git clone -b v4.1.5 https://github.com/mozilla/mozjpeg.git
     cd mozjpeg
 win:
     cmake . ^
@@ -718,7 +718,7 @@ mac:
 """)
 
 stage('openssl3', """
-    git clone -b openssl-3.5.9 https://ghfast.top/https://github.com/openssl/openssl openssl3
+    git clone -b openssl-3.5.9 https://github.com/openssl/openssl openssl3
     cd openssl3
 win32:
     perl Configure no-shared no-tests debug-VC-WIN32 /FS
@@ -765,7 +765,7 @@ mac:
 """)
 
 stage('opus', """
-    git clone -b v1.5.2 https://ghfast.top/https://github.com/xiph/opus.git
+    git clone -b v1.5.2 https://github.com/xiph/opus.git
     cd opus
 win:
     cmake -B out . ^
@@ -783,7 +783,7 @@ mac:
 """)
 
 stage('rnnoise', """
-    git clone https://ghfast.top/https://github.com/desktop-app/rnnoise.git
+    git clone https://github.com/desktop-app/rnnoise.git
     cd rnnoise
     git checkout d8ea2b0
     mkdir out
@@ -835,7 +835,7 @@ mac:
 
 stage('gas-preprocessor', """
 win:
-    git clone https://ghfast.top/https://github.com/FFmpeg/gas-preprocessor
+    git clone https://github.com/FFmpeg/gas-preprocessor
     cd gas-preprocessor
     echo @echo off > cpp.bat
     echo cl %%%%%%** >> cpp.bat
@@ -843,7 +843,7 @@ win:
 
 # Somehow in x86 Debug build dav1d crashes on AV1 10bpc videos.
 stage('dav1d', """
-    git clone -b 1.5.4 https://ghfast.top/https://github.com/videolan/dav1d.git
+    git clone -b 1.5.4 https://code.videolan.org/videolan/dav1d.git
     cd dav1d
 win32:
     SET "TARGET=x86"
@@ -880,7 +880,7 @@ release:
     meson compile -C builddir-release
     meson install -C builddir-release
 win:
-    copy "%LIBS_DIR%\\local\\lib\\libdav1d.a" "%LIBS_DIR%\\local\\lib\\dav1d.lib"
+    copy %LIBS_DIR%\\local\\lib\\libdav1d.a %LIBS_DIR%\\local\\lib\\dav1d.lib
     deactivate
 mac:
     buildOneArch() {
@@ -908,7 +908,7 @@ mac:
 """)
 
 stage('openh264', """
-    git clone -b v2.6.0 https://ghfast.top/https://github.com/cisco/openh264.git
+    git clone -b v2.6.0 https://github.com/cisco/openh264.git
     cd openh264
 win32:
     SET "TARGET=x86"
@@ -940,7 +940,7 @@ release:
     meson compile -C builddir-release
     meson install -C builddir-release
 win:
-    copy "%LIBS_DIR%\\local\\lib\\libopenh264.a" "%LIBS_DIR%\\local\\lib\\openh264.lib"
+    copy %LIBS_DIR%\\local\\lib\\libopenh264.a %LIBS_DIR%\\local\\lib\\openh264.lib
     deactivate
 mac:
     buildOneArch() {
@@ -966,7 +966,7 @@ mac:
 """)
 
 stage('libavif', """
-    git clone -b v1.4.2 https://ghfast.top/https://github.com/AOMediaCodec/libavif.git
+    git clone -b v1.4.2 https://github.com/AOMediaCodec/libavif.git
     cd libavif
 win:
     cmake . ^
@@ -995,7 +995,7 @@ mac:
 """)
 
 stage('libwebp', """
-    git clone -b v1.6.0 https://ghfast.top/https://github.com/webmproject/libwebp.git
+    git clone -b v1.6.0 https://github.com/webmproject/libwebp.git
     cd libwebp
 win:
     nmake /f Makefile.vc CFG=debug-static OBJDIR=out RTLIBCFG=static all
@@ -1034,7 +1034,7 @@ mac:
 """)
 
 stage('libjxl', """
-    git clone -b v0.12.0 --recursive https://ghfast.top/https://github.com/libjxl/libjxl.git
+    git clone -b v0.12.0 --recursive https://github.com/libjxl/libjxl.git
     cd libjxl
     cd third_party
     cd brotli
@@ -1082,7 +1082,7 @@ mac:
 """)
 
 stage('libvpx', """
-    git clone https://ghfast.top/https://github.com/webmproject/libvpx.git
+    git clone https://github.com/webmproject/libvpx.git
 depends:patches/libvpx/*.patch
     cd libvpx
     git checkout v1.14.1
@@ -1101,7 +1101,6 @@ winarm:
     SET "TOOLCHAIN=arm64-win64-vs17-v145"
 win:
 depends:patches/build_libvpx_win.sh
-    SET "CC="
     bash --login ../patches/build_libvpx_win.sh
 mac:
     find ../patches/libvpx -type f -print0 | sort -z | xargs -0 git apply
@@ -1145,7 +1144,7 @@ mac:
 """)
 
 stage('liblcms2', """
-    git clone -b lcms2.16 https://ghfast.top/https://github.com/mm2/Little-CMS.git liblcms2
+    git clone -b lcms2.16 https://github.com/mm2/Little-CMS.git liblcms2
     cd liblcms2
 win:
 depends:python/Scripts/activate.bat
@@ -1180,15 +1179,15 @@ mac:
 
 stage('nv-codec-headers', """
 win:
-    git clone -b n12.1.14.0 https://ghfast.top/https://github.com/FFmpeg/nv-codec-headers.git
+    git clone -b n12.1.14.0 https://github.com/FFmpeg/nv-codec-headers.git
 """)
 
 stage('regex', """
-    git clone -b boost-1.83.0 https://ghfast.top/https://github.com/boostorg/regex.git
+    git clone -b boost-1.83.0 https://github.com/boostorg/regex.git
 """)
 
 stage('ffmpeg', """
-    git clone -b n8.1.3 https://ghfast.top/https://github.com/FFmpeg/FFmpeg.git ffmpeg
+    git clone -b n8.1.3 https://github.com/FFmpeg/FFmpeg.git ffmpeg
     cd ffmpeg
 depends:patches/ffmpeg/*.patch
 win:
@@ -1378,7 +1377,7 @@ mac:
 
 stage('libheif', """
 depends:patches/libheif.patch
-    git clone -b v1.23.5 https://ghfast.top/https://github.com/strukturag/libheif.git
+    git clone -b v1.23.5 https://github.com/strukturag/libheif.git
     cd libheif
     git apply ../patches/libheif.patch
 win:
@@ -1440,15 +1439,10 @@ mac:
 """)
 
 stage('openal-soft', """
-    git clone https://ghfast.top/https://github.com/telegramdesktop/openal-soft.git
+    git clone https://github.com/telegramdesktop/openal-soft.git
     cd openal-soft
 win:
     git checkout 00cb9b649c
-    # CMake 的 MATCHES 把右侧当正则，而 BuildPath 里的 "c++" 会让 CMake 自带的正则
-    # 引擎编译失败（RegularExpression::compile(): Nested *?+），configure 直接 abort。
-    # 改成 STREQUAL：语义等价 —— obj 都是 core/ambdec.cpp 这类相对路径，本来就永远
-    # 匹配不到那个绝对路径；换成字符串比较后不再经过正则。
-    %THIRDPARTY_DIR%\\msys64\\usr\\bin\\sed.exe -i '/default_hrtf/s/MATCHES/STREQUAL/' CMakeLists.txt
     cmake -B build . ^
         -D LIBTYPE:STRING=STATIC ^
         -D FORCE_STATIC_VCRT=ON ^
@@ -1475,12 +1469,12 @@ mac:
 if 'build-stackwalk' in options:
     stage('stackwalk', """
 mac:
-    git clone https://ghfast.top/https://github.com/google/breakpad.git stackwalk
+    git clone https://chromium.googlesource.com/breakpad/breakpad stackwalk
     cd stackwalk
     git checkout dfcb7b6799
 depends:patches/breakpad.diff
     git apply ../patches/breakpad.diff
-    git clone -b release-1.11.0 https://ghfast.top/https://github.com/google/googletest src/testing
+    git clone -b release-1.11.0 https://github.com/google/googletest src/testing
     git clone https://chromium.googlesource.com/linux-syscall-support src/third_party/lss
     cd src/third_party/lss
     git checkout e1e7b0ad8e
@@ -1515,12 +1509,12 @@ release:
 """
 
 stage('breakpad', """
-    git clone https://ghfast.top/https://github.com/google/breakpad.git breakpad
+    git clone https://chromium.googlesource.com/breakpad/breakpad
     cd breakpad
     git checkout dfcb7b6799
 depends:patches/breakpad.diff
     git apply ../patches/breakpad.diff
-    git clone -b release-1.11.0 https://ghfast.top/https://github.com/google/googletest src/testing
+    git clone -b release-1.11.0 https://github.com/google/googletest src/testing
 win:
     SET "PYTHONUTF8=1"
     SET "FolderPostfix="
@@ -1553,7 +1547,7 @@ mac:
 
 stage('crashpad', """
 mac:
-    git clone https://ghfast.top/https://github.com/desktop-app/crashpad.git
+    git clone https://github.com/desktop-app/crashpad.git
     cd crashpad
     git checkout 3279fae3f0
     git submodule init
@@ -1615,7 +1609,7 @@ if win and qt >= '6':
     # Windows 7 and 8 support for qtbase, and the ANGLE backend Qt 6 dropped.
     stage('qt6_windows7', """
 win32_win64:
-    git clone https://ghfast.top/https://github.com/desktop-app/qt6_windows7_patches.git qt6_windows7
+    git clone https://github.com/desktop-app/qt6_windows7_patches.git qt6_windows7
     cd qt6_windows7
     git checkout 9ce1ffe051161a22f7e78f715b042c773f868e59
 """)
@@ -1623,7 +1617,7 @@ win32_win64:
 if win:
     stage('tg_angle', """
 win32_win64:
-    git clone https://ghfast.top/https://github.com/desktop-app/tg_angle.git
+    git clone https://github.com/desktop-app/tg_angle.git
     cd tg_angle
     git checkout 9fd174a91e6155d1006c5f427366b23006f5d899
     cmake -B out ^
@@ -1636,7 +1630,7 @@ release:
 
 if qt < '6':
     stage('qt_' + qt, """
-    git clone -b v$QT-lts-lgpl https://ghfast.top/https://github.com/qt/qt5.git qt_$QT
+    git clone -b v$QT-lts-lgpl https://github.com/qt/qt5.git qt_$QT
     cd qt_$QT
     git submodule update --init --recursive --progress qtbase qtimageformats qtsvg
 depends:patches/qtbase_""" + qt + """/*.patch
@@ -1712,7 +1706,7 @@ else: # qt > '6'
     modifiedEnv['QT_ANGLE_CMAKE'] = qtAngleCmake
     branch = 'v$QT' + ('-lts-lgpl' if qt.startswith('6.2.') else '')
     stage('qt_' + qt, """
-    git clone -b """ + branch + """ https://ghfast.top/https://github.com/qt/qt5.git qt_$QT
+    git clone -b """ + branch + """ https://github.com/qt/qt5.git qt_$QT
     cd qt_$QT
     git submodule update --init --recursive --progress qtbase qtimageformats qtshadertools qtsvg
 depends:patches/qtbase_""" + qt + """/*.patch
@@ -1817,7 +1811,6 @@ win:
         -system-webp ^
         -system-zlib ^
         -system-libjpeg ^
-        -qt-libpng ^
 win32_win64:
     # ANGLE is restored by qt6_windows7 series, tracing pulls Windows 10 ETW.
         -trace no ^
@@ -1864,7 +1857,7 @@ win:
 """)
 
 stage('tg_owt', """
-    git clone https://ghfast.top/https://github.com/desktop-app/tg_owt.git
+    git clone https://github.com/desktop-app/tg_owt.git
     cd tg_owt
     git checkout 020feec5c040fdae2cf752c2c2be62ddde7c236d
     git submodule update --init --recursive
@@ -1962,7 +1955,7 @@ release:
 """)
 
 stage('ada', """
-    git clone -b v3.2.9 https://ghfast.top/https://github.com/ada-url/ada.git
+    git clone -b v3.2.9 https://github.com/ada-url/ada.git
     cd ada
 win:
     cmake -B out . ^
@@ -1983,7 +1976,7 @@ mac:
 """)
 
 stage('tde2e', """
-    git clone https://ghfast.top/https://github.com/tdlib/td.git tde2e
+    git clone https://github.com/tdlib/td.git tde2e
     cd tde2e
     git checkout 51743df
 win:
@@ -2070,7 +2063,7 @@ tlottieRevision = '92df98dc20'
 walletEngineRevision = 'e59e0d89d7ee90c388bf36e3334c5b276f396697'
 stage('tlottie', """
 version: 2
-    git clone https://ghfast.top/https://github.com/dkaraush/tlottie.git
+    git clone https://github.com/dkaraush/tlottie.git
     cd tlottie
     git checkout """ + tlottieRevision + """
 """)
@@ -2083,7 +2076,7 @@ win:
 mac:
     export GIT_LFS_SKIP_SMUDGE=1
 win_mac:
-    git clone https://ghfast.top/https://github.com/i582/wallet-engine.git
+    git clone https://github.com/i582/wallet-engine.git
     cd wallet-engine
     git checkout """ + walletEngineRevision + """
     git apply ../patches/wallet-engine.patch
