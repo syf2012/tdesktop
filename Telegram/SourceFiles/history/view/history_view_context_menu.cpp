@@ -24,6 +24,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/controls/history_view_suggest_options.h"
 #include "history/view/history_view_cursor_state.h"
 #include "history/view/history_view_reaction_preview.h"
+#include "data/data_peer.h"
 #include "history/history.h"
 #include "history/history_item.h"
 #include "history/history_item_components.h"
@@ -112,6 +113,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/audio/media_audio.h"
 #include "media/player/media_player_instance.h"
 #include "spellcheck/spellcheck_types.h"
+#include "ff/ff_message_export.h"
 #include "tgw/tgw_log_box.h"
 #include "tgw/tgw_selection.h"
 #include "apiwrap.h"
@@ -1236,6 +1238,23 @@ void AddSaveRichHtmlAction(
 		list);
 }
 
+void AddExportDocxAction(
+		not_null<Ui::PopupMenu*> menu,
+		const ContextMenuRequest &request,
+		not_null<ListWidget*> list) {
+	const auto item = request.item;
+	if (!request.selectedItems.empty() || !item) {
+		return;
+	} else if (IsAnchoredEphemeral(item)) {
+		return;
+	}
+	const auto controller = list->controller();
+	const auto itemId = item->fullId();
+	menu->addAction(tr::lng_ff_export_menu(tr::now), crl::guard(controller, [=] {
+		Ff::MessageExport::ShowDocx(controller, itemId);
+	}), &st::menuIconExport);
+}
+
 void AddReportAction(
 		not_null<Ui::PopupMenu*> menu,
 		const ContextMenuRequest &request,
@@ -1417,6 +1436,8 @@ void AddMessageActions(
 		AddEphemeralAboutAction(menu, request.item);
 	}
 	AddRescheduleAction(menu, request, list);
+	// 放最后：这是 ff 扩展项，不该插在 Telegram 原生的「转发 / 删除 / 举报」中间。
+	AddExportDocxAction(menu, request, list);
 }
 
 void AddCopyLinkAction(
@@ -2977,6 +2998,11 @@ void AddSelectRestrictionAction(
 		not_null<HistoryItem*> item,
 		bool addIcon) {
 	const auto peer = item->history()->peer;
+	if (kFfUnlockProtectedMedia) {
+		// FF: protected media unlock, see history_item.h.
+		// No "can't select / copy" notice when nothing is restricted.
+		return;
+	}
 	if ((peer->allowsForwarding() && !item->forbidsForward())
 		|| item->isSponsored()) {
 		return;

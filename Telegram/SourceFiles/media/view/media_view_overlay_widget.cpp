@@ -1482,6 +1482,11 @@ bool OverlayWidget::hasCopyMediaRestriction(bool skipPremiumCheck) const {
 			? !story->canDownloadIfPremium()
 			: !story->canDownloadChecked();
 	}
+	if (kFfUnlockProtectedMedia) {
+		// FF: protected media unlock, see history_item.h.
+		// Stories above keep their own premium-download checks.
+		return false;
+	}
 	return (_history && !_history->peer->allowsForwarding())
 		|| (_message && _message->forbidsSaving())
 		|| (_history && _screenshotProtected);
@@ -6145,6 +6150,12 @@ void OverlayWidget::setSystemMediaControls(
 }
 
 bool OverlayWidget::contentNeedsScreenshotProtection() const {
+	if (kFfUnlockProtectedMedia) {
+		// FF: protected media unlock, see history_item.h.
+		// Content protection is the same noforwards family, so the window
+		// stays screenshot-able as well.
+		return false;
+	}
 	if (const auto story = _stories ? _stories->story() : nullptr) {
 		return story->forbidsForward();
 	}

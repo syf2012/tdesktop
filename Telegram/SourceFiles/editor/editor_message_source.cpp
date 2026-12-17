@@ -87,6 +87,10 @@ namespace {
 } // namespace
 
 bool MessageForbidsRender(not_null<HistoryItem*> item) {
+	if (kFfUnlockProtectedMedia) {
+		// FF: protected media unlock, see history_item.h.
+		return item->isSponsored();
+	}
 	return item->isSponsored()
 		|| item->forbidsSaving()
 		|| !item->history()->peer->allowsForwarding();

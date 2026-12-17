@@ -209,6 +209,49 @@ public:
 	void reloadFullPeer(not_null<PeerData*> peer);
 	void requestPeerSettings(not_null<PeerData*> peer);
 
+	// 把"某个时间点"解析成该会话里第一条**不早于**它的服务端消息 id。
+	//
+	// 原本只在内部给"跳到指定日期"用（`jumpToDate`），现在 ff 的时间窗任务
+	// 也要用：配了结束时间就不能从最新一条开始翻（见 ff_task_runner.cpp 的
+	// 注释）。解析不出来时回调拿到 0 —— 调用方必须把它当"没有锚点"处理，
+	// 退回从头翻，不能当失败。
+	void resolveJumpToHistoryTime(
+		not_null<PeerData*> peer,
+		MsgId topicRootId,
+		PeerId monoforumPeerId,
+		TimeId when,
+		Fn<void(not_null<PeerData*>, MsgId)> callback);
+
+	// 频道帖的评论翻页（`messages.getReplies`）。
+	//
+	// ## 为什么引擎要自己发这个请求
+	// 评论**不在频道自己的历史里**：它们在关联的讨论组里，`requestHistory`
+	// 翻不到，`HistoryViewer` 的 slice 也不会包含它们。tdesktop 侧唯一的入口
+	// 是 `Data::RepliesList`，但那是给 UI 用的（它把结果塞进频道 peer 的 id
+	// 空间，还带着未读数 / 已读游标一堆状态），引擎只需要"一页消息"。
+	//
+	// ## 语义
+	// - `offsetId == 0` = 从最新一条评论开始；
+	// - `offsetId != 0` = 要**更老**的（服务端按 id 严格小于它返回，不含自身）；
+	// - 回调里的 items 已按**从新到旧**排好，跳过服务消息和取不到 Item 的；
+	// - `oldestId` / `oldestDate` 取自**原始响应**，不是 items 的尾巴：
+	//   `addNewMessage` 偶尔建不出 item（`messageEmpty` / peer 未知），
+	//   拿 items.back() 当游标会在这种情况下原地打转。这一对是给调用方
+	//   翻下一页用的，`oldestId == 0` 表示这一页没有可用游标；
+	// - `done` = 这一页不满 `limit`，也就是到底了；
+	// - `error` 非空 = 请求失败（调用方按"这个源扫不动"处理，不是整体失败）。
+	void requestRepliesPage(
+		not_null<PeerData*> peer,
+		MsgId rootId,
+		MsgId offsetId,
+		int limit,
+		Fn<void(
+			std::vector<not_null<HistoryItem*>> items,
+			MsgId oldestId,
+			TimeId oldestDate,
+			bool done,
+			const QString &error)> callback);
+
 	using UpdatedFileReferences = Data::UpdatedFileReferences;
 	using FileReferencesHandler = FnMut<void(const UpdatedFileReferences&)>;
 	void refreshFileReference(
@@ -576,12 +619,6 @@ private:
 	void requestSavedGifs(TimeId now);
 	void readFeaturedSets();
 
-	void resolveJumpToHistoryTime(
-		not_null<PeerData*> peer,
-		MsgId topicRootId,
-		PeerId monoforumPeerId,
-		TimeId when,
-		Fn<void(not_null<PeerData*>, MsgId)> callback);
 	template <typename Callback>
 	void requestMessageAfterTime(
 		not_null<PeerData*> peer,

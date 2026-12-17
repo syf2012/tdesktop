@@ -30,6 +30,18 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <winrt/Windows.UI.h>
 #include <tbs.h>
 
+// The window-owned Hello overloads - RequestCreateForWindowAsync and
+// IKeyCredentialWithWindow - only exist in Windows SDK revisions newer than
+// the 10.0.26100.0 one this tree is built against: its cppwinrt projection
+// stops at Windows.Security.Credentials contract 2. Compiling them out does
+// not drop a feature of the running system, it selects the path this file
+// already documents for an older Windows: the unowned prompt, brought
+// forward by FocusUnownedPrompt() once the broker has shown it.
+// Define TD_WALLET_WINDOW_OWNED_HELLO=1 to re-enable it on a newer SDK.
+#ifndef TD_WALLET_WINDOW_OWNED_HELLO
+#define TD_WALLET_WINDOW_OWNED_HELLO 0
+#endif
+
 // The wrap key is stored nowhere: it is HKDF-SHA256 over the signature a
 // Windows Hello credential produces for a device-wrap random challenge kept
 // in the wrap's payload, salted with the wrap's own random salt. That rests
@@ -202,8 +214,9 @@ void FocusUnownedPrompt(int attemptsLeft = kPromptFocusAttempts) {
 // with the prompt brought forward by its class name instead.
 [[nodiscard]] IAsyncOperation<KeyCredentialRetrievalResult> RequestCreate(
 		const winrt::hstring &name,
-		const std::optional<WindowId> &owner) {
+		[[maybe_unused]] const std::optional<WindowId> &owner) {
 	const auto option = KeyCredentialCreationOption::ReplaceExisting;
+#if TD_WALLET_WINDOW_OWNED_HELLO
 	if (owner) {
 		auto owned = base::WinRT::Try([&] {
 			return KeyCredentialManager::RequestCreateForWindowAsync(
@@ -215,6 +228,7 @@ void FocusUnownedPrompt(int attemptsLeft = kPromptFocusAttempts) {
 			return std::move(*owned);
 		}
 	}
+#endif
 	auto result = KeyCredentialManager::RequestCreateAsync(name, option);
 	FocusUnownedPrompt();
 	return result;
@@ -223,7 +237,8 @@ void FocusUnownedPrompt(int attemptsLeft = kPromptFocusAttempts) {
 [[nodiscard]] IAsyncOperation<KeyCredentialOperationResult> RequestSign(
 		const KeyCredential &credential,
 		const IBuffer &data,
-		const std::optional<WindowId> &owner) {
+		[[maybe_unused]] const std::optional<WindowId> &owner) {
+#if TD_WALLET_WINDOW_OWNED_HELLO
 	if (owner) {
 		if (const auto owned = credential.try_as<IKeyCredentialWithWindow>()) {
 			auto request = base::WinRT::Try([&] {
@@ -234,6 +249,7 @@ void FocusUnownedPrompt(int attemptsLeft = kPromptFocusAttempts) {
 			}
 		}
 	}
+#endif
 	auto result = credential.RequestSignAsync(data);
 	FocusUnownedPrompt();
 	return result;

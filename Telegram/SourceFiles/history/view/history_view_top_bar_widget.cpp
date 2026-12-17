@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "history/history.h"
 #include "history/view/history_view_send_action.h"
+#include "ff/ff_excel_export.h"
 #include "boxes/add_contact_box.h"
 #include "ui/boxes/confirm_box.h"
 #include "info/info_memento.h"
@@ -71,6 +72,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_dialogs.h"
 #include "styles/style_chat.h"
 #include "styles/style_info.h"
+#include "styles/style_menu_icons.h"
 
 #include <QtGui/QWindow>
 
@@ -404,6 +406,30 @@ void TopBarWidget::showPeerMenu() {
 	}
 	const auto addAction = Ui::Menu::CreateAddActionCallback(_menu);
 	Window::FillDialogsEntryMenu(_controller, _activeChat, addAction);
+
+	// ff 扩展：整会话文本导出。
+	//
+	// 放在会话菜单而不是消息右键菜单：导出的是**整个会话**，
+	// 挂在某条消息上会让人以为只导那一条（图文转存才是按条的）。
+	// 正在导出时这一项变成「取消」—— 导出可能跑几十秒，
+	// 没有取消入口用户只能等或者关程序。
+	if (const auto peer = _activeChat.key.peer()) {
+		const auto history = peer->owner().history(peer);
+		if (Ff::Excel::Running()) {
+			addAction(
+				tr::lng_ff_export_excel_cancel_menu(tr::now),
+				crl::guard(this, [] { Ff::Excel::Cancel(); }),
+				&st::menuIconCancel);
+		} else {
+			addAction(
+				tr::lng_ff_export_excel_menu(tr::now),
+				crl::guard(this, [=] {
+					Ff::Excel::ShowExportExcel(_controller, history);
+				}),
+				&st::menuIconExport);
+		}
+	}
+
 	if (_menu->empty()) {
 		closeMenu();
 	} else if (_narrowRatio > 0.) {

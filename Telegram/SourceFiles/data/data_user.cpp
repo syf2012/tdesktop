@@ -163,7 +163,12 @@ Data::LastseenStatus LastseenFromMTP(
 
 UserData::UserData(not_null<Data::Session*> owner, PeerId id)
 : PeerData(owner, id)
-, _flags((id == owner->session().userPeerId()) ? Flag::Self : Flag(0)) {
+, _flags((id == owner->session().userPeerId())
+	// FF: local Premium unlock, see Data::kFfUnlockPremium in data_user.h.
+	// Seeded here so the flag is already correct for the self user before
+	// the first MTPUser arrives (offline start, cached session).
+	? (Flag::Self | (Data::kFfUnlockPremium ? Flag::Premium : Flag()))
+	: Flag(0)) {
 }
 
 UserData::~UserData() = default;

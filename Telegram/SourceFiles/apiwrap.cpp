@@ -3657,6 +3657,106 @@ void ApiWrap::resolveJumpToHistoryTime(
 	}
 }
 
+void ApiWrap::requestRepliesPage(
+		not_null<PeerData*> peer,
+		MsgId rootId,
+		MsgId offsetId,
+		int limit,
+		Fn<void(
+			std::vector<not_null<HistoryItem*>> items,
+			MsgId oldestId,
+			TimeId oldestDate,
+			bool done,
+			const QString &error)> callback) {
+	Expects(rootId != 0);
+
+	// 私有频道的评论要发给 `channel` 而不是 migrate 之后的那个 peer，
+	// 但 `peer->input()` 已经处理了这层，不用再分叉。
+	request(MTPmessages_GetReplies(
+		peer->input(),
+		MTP_int(rootId),
+		MTP_int(offsetId),
+		MTP_int(0),  // offset_date
+		MTP_int(0),  // add_offset
+		MTP_int(limit),
+		MTP_int(0),  // max_id
+		MTP_int(0),  // min_id
+		MTP_long(0)  // hash：不缓存，每次都走网络（引擎要的是完整历史）
+	)).done([=](const MTPmessages_Messages &result) {
+		const auto handleMessages = [&](auto &messages) {
+			_session->data().processUsers(messages.vusers());
+			_session->data().processChats(messages.vchats());
+			return &messages.vmessages().v;
+		};
+		const auto list = result.match([&](
+				const MTPDmessages_messages &data) {
+			peer->processTopics(data.vtopics());
+			return handleMessages(data);
+		}, [&](const MTPDmessages_messagesSlice &data) {
+			peer->processTopics(data.vtopics());
+			return handleMessages(data);
+		}, [&](const MTPDmessages_channelMessages &data) {
+			if (const auto channel = peer->asChannel()) {
+				channel->ptsReceived(data.vpts().v);
+			}
+			peer->processTopics(data.vtopics());
+			return handleMessages(data);
+		}, [&](const MTPDmessages_messagesNotModified &) {
+			LOG(("API Error: received messages.messagesNotModified! "
+				"(ApiWrap::requestRepliesPage)"));
+			return (const QVector<MTPMessage>*)nullptr;
+		});
+
+		auto items = std::vector<not_null<HistoryItem*>>();
+		auto oldestId = MsgId(0);
+		auto oldestDate = TimeId(0);
+		if (list) {
+			_session->data().processMessages(*list, NewMessageType::Existing);
+			items.reserve(list->size());
+
+			// 游标从**原始响应的尾巴**取，不看 items 建出来没有：
+			// `addNewMessage` 对 `messageEmpty` / peer 未知的消息会返回空，
+			// 那一类正好也拿不到 peer，跳过它们继续往前找一条能用的。
+			for (auto i = list->size(); i != 0; --i) {
+				const auto &message = (*list)[i - 1];
+				const auto peerId = PeerFromMessage(message);
+				const auto id = IdFromMessage(message);
+				if (!peerId || !id) {
+					continue;
+				}
+				oldestId = id;
+				if (const auto item = _session->data().message(
+						FullMsgId(peerId, id))) {
+					oldestDate = item->date();
+				}
+				break;
+			}
+
+			for (const auto &message : *list) {
+				// 评论在讨论组里，所以 peer 必须逐条从消息本身取 ——
+				// 用 `peer->id` 拼会查不到（那正是 `RepliesList` 干的事，
+				// 它服务于 UI 的"频道视角"，引擎不能照抄）。
+				const auto peerId = PeerFromMessage(message);
+				const auto id = IdFromMessage(message);
+				if (!peerId || !id) {
+					continue;
+				}
+				const auto item = _session->data().message(FullMsgId(peerId, id));
+				if (!item) {
+					continue;
+				}
+				// 服务消息**不在这里丢**：过滤掉尾部几条会让调用方以为
+				// 已经到底了。服务消息由 `TaskSource::FilterItems` 统一跳过。
+				items.push_back(item);
+			}
+		}
+		const auto done = (!list || int(list->size()) < limit);
+		callback(std::move(items), oldestId, oldestDate, done, QString());
+	}).fail([=] {
+		callback({}, MsgId(0), TimeId(0), true, u"评论请求失败"_q);
+	}).send();
+}
+
 void ApiWrap::requestHistory(
 		not_null<History*> history,
 		MsgId messageId,

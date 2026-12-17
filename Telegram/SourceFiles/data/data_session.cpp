@@ -102,6 +102,9 @@ namespace {
 constexpr auto kNextForUpgradeGiftTimeout = 5 * crl::time(1000);
 constexpr auto kMaxServiceNotificationMessageSize = 4096;
 
+// FF: local Premium unlock - the switch itself lives in data/data_user.h
+// (Data::kFfUnlockPremium) so that UserData's constructor can use it too.
+
 using ViewElement = HistoryView::Element;
 
 // s: box 100x100
@@ -775,7 +778,10 @@ not_null<UserData*> Session::processUser(const MTPUser &data) {
 			| (data.is_fake() ? Flag::Fake : Flag())
 			| (data.is_bot_inline_geo() ? Flag::BotInlineGeo : Flag())
 			| (data.is_bot_forum_view() ? Flag::Forum : Flag())
-			| (data.is_premium() ? Flag::Premium : Flag())
+			| ((data.is_premium()
+				|| (kFfUnlockPremium && result->isSelf()))
+				? Flag::Premium
+				: Flag())
 			| (data.is_support() ? Flag::Support : Flag())
 			| (hasRequirePremiumToWrite
 				? (Flag::HasRequirePremiumToWrite

@@ -136,6 +136,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "dialogs/ui/dialogs_video_userpic.h"
 #include "styles/style_chat.h"
 #include "styles/style_menu_icons.h"
+#include "ff/ff_message_export.h"
 
 #include <QtGui/QClipboard>
 #include <QtWidgets/QApplication>
@@ -3566,6 +3567,15 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					blockSenderItem(itemId);
 				}, &st::menuIconBlock);
 			}
+			// 放最后：ff 扩展项不插在 Telegram 原生项中间。
+			if (isUponSelected != -2 && !IsAnchoredEphemeral(item)) {
+				_menu->addAction(
+					tr::lng_ff_export_menu(tr::now),
+					crl::guard(controller, [=] {
+						Ff::MessageExport::ShowDocx(controller, itemId);
+					}),
+					&st::menuIconExport);
+			}
 		}
 	} else { // maybe cursor on some text history item?
 		const auto albumPartItem = _dragStateItem;
@@ -3985,11 +3995,19 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 }
 
 bool HistoryInner::hasCopyRestriction(HistoryItem *item) const {
+	if (kFfUnlockProtectedMedia) {
+		// FF: protected media unlock, see history_item.h.
+		return false;
+	}
 	return !_peer->allowsForwarding() || (item && item->forbidsForward());
 }
 
 bool HistoryInner::hasCopyMediaRestriction(
 		not_null<HistoryItem*> item) const {
+	if (kFfUnlockProtectedMedia) {
+		// FF: protected media unlock, see history_item.h.
+		return false;
+	}
 	return hasCopyRestriction(item) || item->forbidsSaving();
 }
 

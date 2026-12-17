@@ -32,6 +32,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/profile/info_profile_emoji_status_panel.h"
 #include "info/profile/info_profile_icon.h"
 #include "info/stories/info_stories_widget.h"
+#include "ff/ff_section.h"
 #include "lang/lang_keys.h"
 #include "main/main_account.h"
 #include "main/main_app_config.h"
@@ -720,6 +721,13 @@ void MainMenu::setupMenu() {
 			{ &st::menuIconSavedMessages }
 		)->setClickedCallback([=] {
 			controller->showPeerHistory(controller->session().user());
+		});
+		addAction(
+			tr::lng_ff_menu_taskboard(),
+			{ &st::menuIconDownload }
+		)->setClickedCallback([=] {
+			controller->showSection(
+				std::make_shared<Ff::SectionMemento>());
 		});
 		const auto session = &controller->session();
 		const auto wallet = _menu->add(

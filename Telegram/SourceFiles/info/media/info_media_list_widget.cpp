@@ -2498,8 +2498,10 @@ void ListWidget::performDrag() {
 		const auto peer = (_controller->isDownloads() && _pressState.item)
 			? _pressState.item->history()->peer.get()
 			: _controller->key().peer();
-		if ((peer && !peer->allowsForwarding())
-			|| (_pressState.item && _pressState.item->forbidsForward())) {
+		if (!kFfUnlockProtectedMedia
+			&& ((peer && !peer->allowsForwarding())
+				|| (_pressState.item && _pressState.item->forbidsForward()))) {
+			// FF: protected media unlock skips this, see history_item.h.
 			return;
 		}
 		const auto filepath = document->filepath(true);

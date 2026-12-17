@@ -24,6 +24,30 @@ class Thread;
 struct BotCommand;
 struct BusinessDetails;
 struct WalletCard;
+
+// FF: local Premium unlock - single switch for the whole thing.
+//
+// Forces UserDataFlag::Premium on the currently logged in account, so that
+// everything gated by Session::premium() (Premium-only UI, client-side
+// limits from PremiumLimits, badge visibility, ...) behaves as if the
+// account had an active subscription.
+//
+// Scope is deliberately narrow: only the self user is touched, contacts and
+// channels keep their real server-provided flag. Setting the flag (instead of
+// hardcoding UserData::isPremium()) keeps the flagsValue() diff machinery
+// alive, so premiumPossibleValue() and friends still emit and the UI refreshes.
+//
+// Two seeding points, both behind this switch:
+//  - UserData ctor (data_user.cpp) - covers offline start / cached session,
+//    where no MTPUser has arrived yet.
+//  - Session::processUser (data_session.cpp) - keeps the flag on every
+//    subsequent user update, since its flagsMask includes Flag::Premium.
+//
+// Note: this is a *client side* flag. Anything the server validates against
+// the real account tier (upload limits, creating public channels, Premium
+// stickers, paid features, ...) will still be rejected by Telegram.
+inline constexpr auto kFfUnlockPremium = true;
+
 } // namespace Data
 
 namespace Api {

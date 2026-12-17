@@ -31,6 +31,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_peer_values.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
+#include "ff/ff_sticker_pack.h"
 #include "info/channel_statistics/boosts/giveaway/boost_badge.h" // InfiniteRadialAnimationWidget.
 #include "inline_bots/inline_bot_result.h"
 #include "lang/lang_keys.h"
@@ -463,8 +464,25 @@ public:
 	[[nodiscard]] QString shortName() const;
 	[[nodiscard]] bool isEmojiSet() const;
 	[[nodiscard]] uint64 setId() const;
+	[[nodiscard]] uint64 setAccessHash() const {
+		return _setAccessHash;
+	}
 	[[nodiscard]] int count() const {
 		return int(_pack.size());
+	}
+
+	// 「打包下载」要的文档列表：就是弹窗里**看得见**的这些。
+	//
+	// 用 _elements 而不是 _pack：_pack 里还有 premium 锁住、当前账号拿不到
+	// 的那些，硬打包只会换来一串下载失败。顺序和屏幕上一致，zip 里的编号
+	// 也就跟着屏幕顺序走。
+	[[nodiscard]] std::vector<not_null<DocumentData*>> packDocuments() const {
+		auto result = std::vector<not_null<DocumentData*>>();
+		result.reserve(_elements.size());
+		for (const auto &element : _elements) {
+			result.push_back(element.document);
+		}
+		return result;
 	}
 
 	// Hit testing yields an index into _elements, which skips the premium
@@ -880,6 +898,18 @@ void StickerSetBox::updateButtons() {
 				.iconLottieSize = st::toastLottieIconSize,
 			});
 		};
+		// 「打包下载」：整个包逐个下下来打成 zip。
+		// origin 用响应里拿到的 id / accessHash —— 从短链打开的盒子 _set 里
+		// 的 accessHash 是 0，靠它下不动。
+		const auto downloadPack = [=] {
+			Ff::StickerPack::Show(
+				_show,
+				Data::FileOrigin(Data::FileOriginStickerSet(
+					_inner->setId(),
+					_inner->setAccessHash())),
+				_inner->shortName(),
+				_inner->packDocuments());
+		};
 		const auto fillSetCreatorMenu = [&] {
 			using Filler = Fn<void(not_null<Ui::PopupMenu*>)>;
 			if (!_inner->amSetCreator()) {
@@ -1097,6 +1127,10 @@ void StickerSetBox::updateButtons() {
 					tr::lng_context_copy_link(tr::now),
 					copyLink,
 					&st::menuIconCopy);
+				raw->addAction(
+					tr::lng_ff_pack_download(tr::now),
+					downloadPack,
+					&st::menuIconDownload);
 				if (fillSetCreatorMenu) {
 					fillSetCreatorMenu(raw);
 				}

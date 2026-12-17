@@ -3519,9 +3519,14 @@ bool HistoryItem::forbidsForward() const {
 }
 
 bool HistoryItem::forbidsSaving() const {
-	if (forbidsForward()) {
-		return true;
-	} else if (_media && _media->ttlSeconds()) {
+	if (!kFfUnlockProtectedMedia) {
+		// FF: protected media unlock - NoForwards is a client-side hint,
+		// see kFfUnlockProtectedMedia in history_item.h.
+		if (forbidsForward()) {
+			return true;
+		}
+	}
+	if (_media && _media->ttlSeconds()) {
 		return true;
 	} else if (const auto invoice = _media ? _media->invoice() : nullptr) {
 		return HasExtendedMedia(*invoice);
@@ -3530,6 +3535,10 @@ bool HistoryItem::forbidsSaving() const {
 }
 
 bool HistoryItem::allowsMediaDownloadControls() const {
+	if (kFfUnlockProtectedMedia) {
+		// FF: protected media unlock, see history_item.h.
+		return !_media || _media->allowsForward();
+	}
 	return !forbidsSaving()
 		&& _history->peer->allowsForwarding()
 		&& (!_media || _media->allowsForward());

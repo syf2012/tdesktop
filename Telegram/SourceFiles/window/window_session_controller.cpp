@@ -147,6 +147,10 @@ base::options::toggle OptionExternalMediaViewer({
 });
 
 [[nodiscard]] bool HasSavingRestriction(HistoryItem *item) {
+	if (kFfUnlockProtectedMedia) {
+		// FF: protected media unlock, see history_item.h.
+		return false;
+	}
 	return item
 		&& (item->forbidsSaving()
 			|| !item->history()->peer->allowsForwarding());

@@ -128,6 +128,14 @@ if (NOT DESKTOP_APP_DISABLE_SWIFT6)
 endif()
 
 target_precompile_headers(Telegram PRIVATE $<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${src_loc}/stdafx.h>)
+
+# 内嵌的 SQLite 合并版（见 ff/third_party/README.md）。
+# 必须按 C 编译：上面的预编译头只作用于 CXX/OBJCXX，所以这个 .c 不会吃到 stdafx.h ——
+# 千万不要把它改名成 .cpp，sqlite3.c 里大量代码与 C++ 不兼容。
+set_source_files_properties(${src_loc}/ff/third_party/sqlite3.c PROPERTIES
+    COMPILE_DEFINITIONS "SQLITE_THREADSAFE=1;SQLITE_OMIT_LOAD_EXTENSION=1"
+)
+
 nice_target_sources(Telegram ${src_loc}
 PRIVATE
     ${style_files}
@@ -981,6 +989,84 @@ PRIVATE
     export/view/export_view_settings.h
     export/view/export_view_top_bar.cpp
     export/view/export_view_top_bar.h
+    ff/ff_board_widget.cpp
+    ff/ff_board_widget.h
+    ff/ff_chat_picker.cpp
+    ff/ff_chat_picker.h
+    ff/ff_create_box_lang.h
+    ff/ff_create_task_box.cpp
+    ff/ff_create_task_box.h
+    ff/ff_design_ui.cpp
+    ff/ff_design_ui.h
+    ff/ff_docx_writer.cpp
+    ff/ff_docx_writer.h
+    ff/ff_download_list_box.cpp
+    ff/ff_download_list_box.h
+    ff/ff_excel_export.cpp
+    ff/ff_excel_export.h
+    ff/ff_file_names.cpp
+    ff/ff_file_names.h
+    ff/ff_forward_list_box.cpp
+    ff/ff_forward_list_box.h
+    ff/ff_message_export.cpp
+    ff/ff_message_export.h
+    ff/ff_message_view.h
+    ff/ff_page_cursor.cpp
+    ff/ff_page_cursor.h
+    ff/ff_plain_text.cpp
+    ff/ff_plain_text.h
+    ff/ff_section.cpp
+    ff/ff_section.h
+    ff/ff_send_list_box.cpp
+    ff/ff_send_list_box.h
+    ff/ff_send_plan.cpp
+    ff/ff_send_plan.h
+    ff/ff_settings.cpp
+    ff/ff_settings.h
+    ff/ff_settings_box.cpp
+    ff/ff_settings_box.h
+    ff/ff_sticker_pack.cpp
+    ff/ff_sticker_pack.h
+    ff/ff_task_filter.cpp
+    ff/ff_task_filter.h
+    ff/ff_task_naming.cpp
+    ff/ff_task_naming.h
+    ff/ff_task_queue.cpp
+    ff/ff_task_queue.h
+    ff/ff_task_queue_registry.cpp
+    ff/ff_task_queue_registry.h
+    ff/ff_task_record.cpp
+    ff/ff_task_record.h
+    ff/ff_task_runner.cpp
+    ff/ff_task_runner.h
+    ff/ff_task_sink.h
+    ff/ff_task_sink_download.cpp
+    ff/ff_task_sink_download.h
+    ff/ff_task_sink_forward.cpp
+    ff/ff_task_sink_forward.h
+    ff/ff_task_sink_send.cpp
+    ff/ff_task_sink_send.h
+    ff/ff_task_source.cpp
+    ff/ff_task_source.h
+    ff/ff_task_status.cpp
+    ff/ff_task_status.h
+    ff/ff_task_store.cpp
+    ff/ff_task_store.h
+    ff/ff_task_type.cpp
+    ff/ff_task_type.h
+    ff/ff_text_rewrite.cpp
+    ff/ff_text_rewrite.h
+    ff/ff_throttle.cpp
+    ff/ff_throttle.h
+    ff/ff_ui.h
+    ff/ff_xlsx_reader.cpp
+    ff/ff_xlsx_reader.h
+    ff/ff_xlsx_writer.cpp
+    ff/ff_xlsx_writer.h
+    ff/ff_zip.cpp
+    ff/ff_zip.h
+    ff/third_party/sqlite3.c
+    ff/third_party/sqlite3.h
     history/admin_log/history_admin_log_filter.cpp
     history/admin_log/history_admin_log_filter.h
     history/admin_log/history_admin_log_inner.cpp

@@ -86,6 +86,23 @@ namespace Ui {
 struct ColorCollectible;
 } // namespace Ui
 
+// FF: protected media unlock - single switch.
+//
+// "Restrict saving content" (noforwards) is a client-side hint: the media is
+// already downloaded to display it, so the only thing stopping a save is the
+// checks below. This switch drops those checks:
+//   - HistoryItem::forbidsSaving()   - skips the NoForwards branch only.
+//   - Window::HasSavingRestriction() - "open / save with system app".
+//   - HistoryInner::hasCopyRestriction / hasCopyMediaRestriction - copy.
+//   - HistoryView::CopyRestrictionTypeFor / CopyMediaRestrictionTypeFor.
+//   - OverlayWidget::hasCopyMediaRestriction / contentNeedsScreenshotProtection.
+//
+// Deliberately NOT unlocked, they are not about forwarding:
+//   - TTL self-destruct (_media->ttlSeconds()).
+//   - Paid media (invoice with extended media).
+//   - Stories premium download checks and story->call().
+inline constexpr auto kFfUnlockProtectedMedia = true;
+
 struct HistoryItemCommonFields {
 	MsgId id = 0;
 	MessageFlags flags = 0;
